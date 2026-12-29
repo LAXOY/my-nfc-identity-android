@@ -1,41 +1,52 @@
 name: MY NFC IDENTITY APK Derle
 
 on:
-workflow_dispatch:
-push:
-branches: [ main ]
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
-build:
-runs-on: ubuntu-latest
-steps:
-  - name: Kaynak kodlari indir
-    uses: actions/checkout@v4
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodlari indir
+        uses: actions/checkout@v4
 
-  - name: JDK 17 kur
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: "17"
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-  - name: Android SDK lisanslarini onayla
-    run: |
-      SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-      SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | sort | tail -n 1)
-      echo "SDK_ROOT=$SDK_ROOT"
-      echo "SDKMANAGER=$SDKMANAGER"
-      test -n "$SDKMANAGER"
-      chmod +x "$SDKMANAGER"
-      yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-      "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
+      - name: Android SDK hazirla
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
+          SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | sort | tail -n 1 || true)
+          if [ -z "$SDKMANAGER" ]; then
+            mkdir -p /tmp/cmdline && cd /tmp/cmdline
+            curl -sSL -o cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q cmdline.zip -d "$SDK_ROOT/cmdline-tools-tmp"
+            mkdir -p "$SDK_ROOT/cmdline-tools/latest"
+            mv "$SDK_ROOT/cmdline-tools-tmp"/cmdline-tools/* "$SDK_ROOT/cmdline-tools/latest/"
+            rm -rf "$SDK_ROOT/cmdline-tools-tmp" cmdline.zip
+            cd "$GITHUB_WORKSPACE"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          chmod +x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
 
-  - name: Gradle wrapper ve Debug APK derle
-    run: |
-      gradle wrapper --gradle-version 8.7 --distribution-type bin
-      ./gradlew assembleDebug --stacktrace
+      - name: Gradle wrapper ve Debug APK derle
+        run: |
+          set -e
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          ./gradlew assembleDebug --stacktrace
 
-  - name: APK ciktisini yukle
-    uses: actions/upload-artifact@v4
-    with:
-      name: my-nfc-identity-debug-apk
-      path: app/build/outputs/apk/debug/*.apk
+      - name: APK ciktisini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-nfc-identity-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
