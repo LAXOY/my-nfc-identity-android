@@ -1,0 +1,31 @@
+name: MY NFC IDENTITY APK Derle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodlari indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK ve Gradle wrapper kur
+        uses: android-actions/setup-android@v3
+
+      - name: Debug APK derle
+        run: gradle assembleDebug --stacktrace
+
+      - name: APK ciktisini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-nfc-identity-debug-apk
+          path: app/build/outputs/apk/debug/*.apk

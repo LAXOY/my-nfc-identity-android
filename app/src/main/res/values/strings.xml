@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">MY NFC IDENTITY</string>
+    <string name="hce_service_desc">Dijital kimlik bağlantısını NFC üzerinden paylaşan HCE servisi</string>
+    <string name="aid_group_desc">NFC Forum Tip 4 NDEF kimlik grubu</string>
+</resources>
